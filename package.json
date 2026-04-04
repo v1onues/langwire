@@ -1,6 +1,6 @@
 {
   "name": "langwire",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "LangWire SDK and demo app. Live demo: https://langwire.vercel.app",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

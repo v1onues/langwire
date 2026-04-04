@@ -19,7 +19,7 @@ export class AnthropicAdapter extends BaseAdapter {
 
   async send(messages: Message[], systemPrompt: string): Promise<string> {
     const response = await this.client.messages.create({
-      model: "qwen/qwen3.6-plus:free",
+      model: "openai/gpt-oss-20b:free",
       max_tokens: 1024,
       system: systemPrompt,
       messages: messages.map((message) => ({
