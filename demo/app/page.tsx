@@ -16,7 +16,6 @@ import {
   Zap
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { sendMessage } from "./actions";
 
 type Scenario = "daily_chat" | "cafe" | "airport" | "shopping" | "job_interview";
 type Level = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
@@ -30,6 +29,17 @@ type UiMessage = {
     explanation: string;
   };
   newWords?: string[];
+  encouragement?: string;
+};
+
+type ApiChatResponse = {
+  message: string;
+  correction?: {
+    original: string;
+    fixed: string;
+    explanation: string;
+  };
+  newWords: string[];
   encouragement?: string;
 };
 
@@ -262,22 +272,35 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-      const response = await sendMessage(
-        nextHistory.map((message) => ({ role: message.role, content: message.content })),
-        {
-          targetLang,
-          nativeLang,
-          level: cefrLevel,
-          scenario
-        }
-      );
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          messages: nextHistory.map((message) => ({ role: message.role, content: message.content })),
+          config: {
+            targetLang,
+            nativeLang,
+            level: cefrLevel,
+            scenario
+          }
+        })
+      });
 
-      const gainedXp = response.correction ? 10 : 20;
+      if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+      }
+
+      const payload = (await response.json()) as ApiChatResponse;
+      const safeNewWords = Array.isArray(payload.newWords) ? payload.newWords : [];
+
+      const gainedXp = payload.correction ? 10 : 20;
       const nextXp = xp + gainedXp;
       const nextLevel = Math.floor(nextXp / 100) + 1;
-      const nextWords = trackedWordCount + response.newWords.length;
+      const nextWords = trackedWordCount + safeNewWords.length;
       const nextDailyMessages = dailyMessages + 1;
-      const unlockedBadge = applyBadgeRules(nextWords, !response.correction);
+      const unlockedBadge = applyBadgeRules(nextWords, !payload.correction);
 
       setXp(nextXp);
       setTrackedWordCount(nextWords);
@@ -289,10 +312,10 @@ export default function Home() {
         ...prev,
         {
           role: "assistant",
-          content: response.message,
-          correction: response.correction,
-          newWords: response.newWords,
-          encouragement: response.encouragement
+          content: payload.message,
+          correction: payload.correction,
+          newWords: safeNewWords,
+          encouragement: payload.encouragement
         }
       ]);
 

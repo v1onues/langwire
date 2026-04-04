@@ -4,6 +4,8 @@ import { BaseAdapter } from "./BaseAdapter";
 
 export class AnthropicAdapter extends BaseAdapter {
   private readonly client: Anthropic;
+  private static readonly primaryModel = "openai/gpt-oss-20b:free";
+  private static readonly fallbackModel = "openrouter/free";
 
   constructor(apiKey: string) {
     super();
@@ -18,15 +20,37 @@ export class AnthropicAdapter extends BaseAdapter {
   }
 
   async send(messages: Message[], systemPrompt: string): Promise<string> {
-    const response = await this.client.messages.create({
-      model: "openai/gpt-oss-20b:free",
+    const messagePayload = {
       max_tokens: 1024,
       system: systemPrompt,
       messages: messages.map((message) => ({
         role: message.role,
         content: message.content
       }))
-    });
+    };
+
+    let response: Awaited<ReturnType<typeof this.client.messages.create>>;
+
+    try {
+      response = await this.client.messages.create({
+        model: AnthropicAdapter.primaryModel,
+        ...messagePayload
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      const shouldFallback =
+        message.includes("No endpoints available matching your guardrail restrictions") ||
+        message.includes("Configure: https://openrouter.ai/settings/privacy");
+
+      if (!shouldFallback) {
+        throw error;
+      }
+
+      response = await this.client.messages.create({
+        model: AnthropicAdapter.fallbackModel,
+        ...messagePayload
+      });
+    }
 
     const textContent = response.content
       .filter((block) => block.type === "text")
