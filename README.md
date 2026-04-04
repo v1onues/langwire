@@ -6,6 +6,10 @@
 
 AI-powered language conversation toolkit for CEFR-aware practice with gentle corrections and vocabulary tracking.
 
+Live demo: https://langwire.vercel.app
+
+Demo app source: https://github.com/v1onues/langwire/tree/main/demo
+
 ## Installation
 
 ```bash
@@ -195,7 +199,7 @@ If no scenario is provided, LangWire uses a general daily-conversation context.
 
 Contributions are welcome.
 
-Repository: https://github.com/YOUR_USERNAME/langwire
+Repository: https://github.com/v1onues/langwire
 
 1. Fork the repository.
 2. Create a feature branch.
@@ -213,3 +217,5 @@ This project is released under the MIT License.
 
 - npm: https://www.npmjs.com/package/langwire
 - GitHub: https://github.com/v1onues/langwire
+- Demo Folder: https://github.com/v1onues/langwire/tree/main/demo
+- Vercel: https://langwire.vercel.app
