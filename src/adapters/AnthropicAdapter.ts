@@ -5,7 +5,11 @@ import { BaseAdapter } from "./BaseAdapter";
 export class AnthropicAdapter extends BaseAdapter {
   private readonly client: Anthropic;
   private static readonly primaryModel = "openai/gpt-oss-20b:free";
-  private static readonly fallbackModel = "openrouter/free";
+  private static readonly fallbackModels = [
+    "openrouter/free",
+    "google/gemini-2.5-flash-lite",
+    "qwen/qwen-turbo"
+  ];
 
   constructor(apiKey: string) {
     super();
@@ -28,28 +32,35 @@ export class AnthropicAdapter extends BaseAdapter {
         content: message.content
       }))
     };
+    const configuredFallback = process.env.OPENROUTER_FALLBACK_MODEL;
+    const modelCandidates = [
+      AnthropicAdapter.primaryModel,
+      ...(configuredFallback ? [configuredFallback] : []),
+      ...AnthropicAdapter.fallbackModels
+    ];
 
-    let response: Awaited<ReturnType<typeof this.client.messages.create>>;
+    let lastError: unknown;
+    let response: Awaited<ReturnType<typeof this.client.messages.create>> | null = null;
 
-    try {
-      response = await this.client.messages.create({
-        model: AnthropicAdapter.primaryModel,
-        ...messagePayload
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      const shouldFallback =
-        message.includes("No endpoints available matching your guardrail restrictions") ||
-        message.includes("Configure: https://openrouter.ai/settings/privacy");
-
-      if (!shouldFallback) {
-        throw error;
+    for (const model of modelCandidates) {
+      try {
+        response = await this.client.messages.create({
+          model,
+          ...messagePayload
+        });
+        break;
+      } catch (error) {
+        lastError = error;
+        if (!this.isGuardrailOrPolicyError(error)) {
+          throw error;
+        }
       }
+    }
 
-      response = await this.client.messages.create({
-        model: AnthropicAdapter.fallbackModel,
-        ...messagePayload
-      });
+    if (!response) {
+      throw lastError instanceof Error
+        ? lastError
+        : new Error("No compatible OpenRouter endpoint found for current privacy policy");
     }
 
     const textContent = response.content
@@ -59,5 +70,13 @@ export class AnthropicAdapter extends BaseAdapter {
       .trim();
 
     return textContent;
+  }
+
+  private isGuardrailOrPolicyError(error: unknown): boolean {
+    const message = error instanceof Error ? error.message : "";
+    return (
+      message.includes("No endpoints available matching your guardrail restrictions") ||
+      message.includes("Configure: https://openrouter.ai/settings/privacy")
+    );
   }
 }

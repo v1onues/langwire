@@ -84,6 +84,20 @@ export async function POST(request: Request): Promise<NextResponse<ChatResponse>
     return NextResponse.json(await wire.chat(contextualMessage));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown server error";
+
+    if (
+      message.includes("No endpoints available matching your guardrail restrictions") ||
+      message.includes("Configure: https://openrouter.ai/settings/privacy")
+    ) {
+      return NextResponse.json(
+        fallbackResponse(
+          "OpenRouter gizlilik/policy ayari bu modeli engelliyor. openrouter.ai/settings/privacy uzerinden ayari guncelle veya OPENROUTER_FALLBACK_MODEL ile izinli bir model tanimla.",
+          "Ayar guncellendikten sonra tekrar deneyelim."
+        ),
+        { status: 200 }
+      );
+    }
+
     return NextResponse.json(
       fallbackResponse(`Gecici bir sunucu hatasi olustu: ${message}`, "Birkac saniye sonra tekrar deneyin."),
       { status: 200 }
