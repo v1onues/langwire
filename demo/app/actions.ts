@@ -1,4 +1,4 @@
-"use server";
+export const maxDuration = 60;
 
 import { LangWire, type ChatResponse, type LangWireConfig } from "langwire";
 
@@ -18,6 +18,8 @@ export async function sendMessage(
   messages: InputMessage[],
   config: InputConfig
 ): Promise<ChatResponse> {
+  "use server";
+
   try {
     const apiKey = process.env.ANTHROPIC_API_KEY;
 
