@@ -28,6 +28,11 @@ export async function sendMessage(
     throw new Error("messages must include at least one item");
   }
 
+  const normalizedMessages = messages.map((message) => ({
+    role: message.role === "assistant" ? "assistant" : "user",
+    content: message.content
+  })) as Array<{ role: "user" | "assistant"; content: string }>;
+
   const wire = new LangWire({
     targetLang: config.targetLang,
     nativeLang: config.nativeLang,
@@ -36,11 +41,24 @@ export async function sendMessage(
     apiKey
   });
 
-  const previousMessages = messages.slice(0, -1);
-  for (const message of previousMessages) {
-    await wire.chat(message.content);
+  const lastMessage = normalizedMessages[normalizedMessages.length - 1];
+  const previousMessages = normalizedMessages.slice(0, -1);
+
+  if (previousMessages.length === 0) {
+    return wire.chat(lastMessage.content);
   }
 
-  const lastMessage = messages[messages.length - 1];
-  return wire.chat(lastMessage.content);
+  const serializedHistory = previousMessages
+    .slice(-8)
+    .map((message) => `${message.role.toUpperCase()}: ${message.content}`)
+    .join("\n");
+
+  const contextualMessage = [
+    "Conversation context:",
+    serializedHistory,
+    "",
+    `Latest user message: ${lastMessage.content}`
+  ].join("\n");
+
+  return wire.chat(contextualMessage);
 }
