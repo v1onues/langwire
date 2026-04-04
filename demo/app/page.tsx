@@ -548,7 +548,7 @@ export default function Home() {
             <div className="flex items-end gap-2 md:gap-3">
               <div className="group flex-1 rounded-xl bg-gradient-to-r from-transparent to-transparent p-[1px] focus-within:from-[#7C3AED] focus-within:to-[#2563EB]">
                 <textarea
-                  className="min-h-[50px] w-full resize-none rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-transparent"
+                  className="min-h-[50px] w-full resize-none rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 caret-slate-900 outline-none transition focus:border-transparent"
                   placeholder="Type your message..."
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
