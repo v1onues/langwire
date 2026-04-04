@@ -11,6 +11,7 @@ export interface ChatResponse {
   correction?: Correction;
   newWords: string[];
   encouragement?: string;
+  hint?: string;
 }
 
 export interface Correction {
@@ -29,4 +30,27 @@ export interface WordRecord {
   lang: string;
   seenCount: number;
   lastSeen: Date;
+}
+
+export interface LangWireStats {
+  totalMessages: number;
+  totalCorrections: number;
+  accuracyRate: number;
+  mostCommonMistake: string;
+}
+
+export interface ConversationExport {
+  messages: Message[];
+  stats: {
+    totalMessages: number;
+    totalCorrections: number;
+    mistakeCounts: Record<string, number>;
+    recentNoCorrectionStreak: number;
+  };
+  wordRecords: Array<{
+    word: string;
+    lang: string;
+    seenCount: number;
+    lastSeen: string;
+  }>;
 }

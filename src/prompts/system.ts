@@ -19,8 +19,10 @@ export function buildSystemPrompt(config: LangWireConfig): string {
     "If there is no error, set correction to null.",
     "Extract 1-5 useful new vocabulary items from your own response and return them in newWords.",
     "You may include a short motivational encouragement when helpful.",
+    "If the user seems stuck, provide a short hint in the user's native language and place it in hint.",
+    "If no hint is needed, omit hint.",
     "Return output as valid JSON only, with no markdown and no extra text.",
     "Use exactly this JSON shape:",
-    '{"message":"string","correction":{"original":"string","fixed":"string","explanation":"string"} | null,"newWords":["string"],"encouragement":"string (optional)"}'
+    '{"message":"string","correction":{"original":"string","fixed":"string","explanation":"string"} | null,"newWords":["string"],"encouragement":"string (optional)","hint":"string (optional, native language)"}'
   ].join("\n");
 }

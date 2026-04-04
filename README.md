@@ -95,6 +95,7 @@ interface ChatResponse {
   };
   newWords: string[];
   encouragement?: string;
+  hint?: string;
 }
 ```
 
@@ -104,6 +105,49 @@ Behavior:
 - Parses and validates JSON response.
 - Tracks returned vocabulary in the word tracker.
 - Appends assistant message to conversation history.
+- Adds an optional native-language hint when the learner appears stuck.
+
+### getStats()
+
+```ts
+getStats(): {
+  totalMessages: number;
+  totalCorrections: number;
+  accuracyRate: number;
+  mostCommonMistake: string;
+}
+```
+
+Returns conversation learning metrics:
+
+- `totalMessages`: Number of user messages sent.
+- `totalCorrections`: Number of responses that included a correction.
+- `accuracyRate`: Percentage of messages without correction.
+- `mostCommonMistake`: Most frequently repeated correction explanation.
+
+### setLevel(level)
+
+```ts
+setLevel(level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2"): void
+```
+
+Updates CEFR level during an active conversation and rebuilds the system prompt.
+
+### exportConversation()
+
+```ts
+exportConversation(): string
+```
+
+Exports current conversation history, stats, and tracked words as a JSON string.
+
+### importConversation(serialized)
+
+```ts
+importConversation(serialized: string): void
+```
+
+Imports a previously exported JSON snapshot and restores history + stats + words.
 
 ### getWordSummary()
 
@@ -124,6 +168,10 @@ resetConversation(): void
 ```
 
 Clears only chat history. Vocabulary tracking is preserved.
+
+### Auto Difficulty Adjustment
+
+If the last 3 assistant replies contain no correction, LangWire suggests moving to the next CEFR level using `hint` in the user's native language.
 
 ## Supported Languages and CEFR Levels
 
