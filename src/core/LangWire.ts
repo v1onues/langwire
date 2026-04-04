@@ -20,9 +20,9 @@ const correctionSchema = z.object({
 const chatResponseSchema = z.object({
   message: z.string(),
   correction: correctionSchema.nullable().optional(),
-  newWords: z.array(z.string()),
-  encouragement: z.string().optional(),
-  hint: z.string().optional()
+  newWords: z.array(z.string()).nullable().optional(),
+  encouragement: z.string().nullable().optional(),
+  hint: z.string().nullable().optional()
 });
 
 const conversationExportSchema = z.object({
@@ -62,6 +62,59 @@ function roundToTwoDecimals(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+function stripCodeFence(raw: string): string {
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  return (fenced?.[1] ?? raw).trim();
+}
+
+function extractJsonObject(raw: string): string | null {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) {
+    return null;
+  }
+  return raw.slice(start, end + 1);
+}
+
+function tryParseJson(value: string): unknown | null {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+function parseChatResponse(rawResponse: string): ChatResponse {
+  const cleaned = stripCodeFence(rawResponse);
+  const extractedObject = extractJsonObject(cleaned);
+  const candidates = [rawResponse, cleaned, extractedObject].filter((item): item is string => Boolean(item));
+
+  for (const candidate of candidates) {
+    const json = tryParseJson(candidate);
+    if (!json) {
+      continue;
+    }
+
+    const parsed = chatResponseSchema.safeParse(json);
+    if (!parsed.success) {
+      continue;
+    }
+
+    return {
+      message: parsed.data.message,
+      correction: parsed.data.correction ?? undefined,
+      newWords: parsed.data.newWords ?? [],
+      encouragement: parsed.data.encouragement ?? undefined,
+      hint: parsed.data.hint ?? undefined
+    };
+  }
+
+  return {
+    message: cleaned || "I understood your message. Could you try rephrasing once?",
+    newWords: []
+  };
+}
+
 export class LangWire {
   private readonly adapter: AnthropicAdapter;
   private readonly wordTracker: WordTracker;
@@ -85,15 +138,7 @@ export class LangWire {
     this.messages.push(userEntry);
 
     const rawResponse = await this.adapter.send(this.messages, this.systemPrompt);
-    const parsed = chatResponseSchema.parse(JSON.parse(rawResponse));
-
-    const response: ChatResponse = {
-      message: parsed.message,
-      newWords: parsed.newWords,
-      encouragement: parsed.encouragement,
-      correction: parsed.correction ?? undefined,
-      hint: parsed.hint
-    };
+    const response = parseChatResponse(rawResponse);
 
     this.totalMessages += 1;
 

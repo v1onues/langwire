@@ -61,6 +61,34 @@ describe("LangWire", () => {
     expect(response.hint).toBe("Kisa bir ipucu: once ozneyi kur.");
   });
 
+  it("accepts null hint without failing", async () => {
+    queueResponses([
+      {
+        message: "Great job, no correction needed.",
+        correction: null,
+        newWords: [],
+        hint: null
+      }
+    ]);
+
+    const wire = createWire();
+    const response = await wire.chat("test");
+
+    expect(response.message).toBe("Great job, no correction needed.");
+    expect(response.hint).toBeUndefined();
+  });
+
+  it("falls back to plain text when model returns malformed JSON", async () => {
+    const mocked = AnthropicAdapter as MockedAdapterClass;
+    mocked.responseQueue = ['{"message":"Great job, no correction needed.","newWords":["word"]'];
+
+    const wire = createWire();
+    const response = await wire.chat("test");
+
+    expect(response.message).toContain("Great job, no correction needed");
+    expect(response.newWords).toEqual([]);
+  });
+
   it("returns stats with corrections and most common mistake", async () => {
     queueResponses([
       {
